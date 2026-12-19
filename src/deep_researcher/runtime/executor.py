@@ -13,14 +13,11 @@ from typing import Any, cast
 from langchain_core.messages import HumanMessage
 from langchain_core.runnables import RunnableConfig
 
+from deep_researcher.agent.backends import read_final_report
 from deep_researcher.agent.factory import build_runtime_config, create_research_agent
 from deep_researcher.config.models import ModelSpec
 from deep_researcher.config.settings import Settings, get_settings
-from deep_researcher.runtime.stream_parser import (
-    StreamEvent,
-    extract_final_report,
-    parse_update_chunk,
-)
+from deep_researcher.runtime.stream_parser import StreamEvent, parse_update_chunk
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +25,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class RunState:
     thread_id: str
+    run_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     running: bool = False
     events: list[StreamEvent] = field(default_factory=list)
     final_report: str | None = None
@@ -109,7 +107,7 @@ class ResearchExecutor:
             )
             config = cast(
                 RunnableConfig,
-                build_runtime_config(run.thread_id, model_spec, compute_value),
+                build_runtime_config(run.thread_id, model_spec, compute_value, run.run_id),
             )
 
             input_state = {"messages": [HumanMessage(content=query)]}
@@ -135,7 +133,7 @@ class ResearchExecutor:
             if result and result.values:
                 final_state = dict(result.values)
 
-            report = extract_final_report(final_state)
+            report = read_final_report(self.settings.data_dir, run.run_id)
             if report:
                 run.final_report = report
                 run.messages.append({"role": "assistant", "content": report})

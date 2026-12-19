@@ -1,6 +1,7 @@
 """Unit tests for research executor behavior."""
 
 import time
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -12,11 +13,11 @@ from deep_researcher.runtime.executor import ResearchExecutor
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     return Settings(
         TAVILY_API_KEY="test-tavily",
         ANTHROPIC_API_KEY="test-anthropic",
-        DEEP_RESEARCHER_DATA_DIR=".data-test",
+        DEEP_RESEARCHER_DATA_DIR=tmp_path,
         DEEP_RESEARCHER_RUN_TIMEOUT_SECONDS=1,
         DEEP_RESEARCHER_MAX_EXECUTOR_RUNS=2,
         DEEP_RESEARCHER_MAX_RUN_EVENTS=3,
@@ -103,10 +104,7 @@ def test_executor_caps_events_and_prunes_runs(
             }
 
     mock_state = MagicMock()
-    mock_state.values = {
-        "files": {"/final_report.md": {"content": "# Report"}},
-        "messages": [],
-    }
+    mock_state.values = {"messages": []}
     mock_agent.stream = event_stream
     mock_agent.get_state.return_value = mock_state
     mock_create_agent.return_value = mock_agent
@@ -123,12 +121,12 @@ def test_executor_caps_events_and_prunes_runs(
             thread_id=f"thread-{idx}",
         )
         runs.append(run)
-
-    for run in runs:
+        # Only completed runs are pruned, so let each one finish before starting the next.
         for _ in range(100):
             if not run.running:
                 break
             time.sleep(0.05)
+        assert not run.running
 
     assert len(runs[-1].events) <= settings.max_run_events
     with executor._lock:

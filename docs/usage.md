@@ -107,7 +107,7 @@ uv run deep-researcher -q "What is RAG?" --timeout 300 --verbose
 
 - **UI**: Final report rendered as markdown in the chat
 - **CLI**: Report printed under a `FINAL REPORT` header, followed by the thread ID
-- **Persistence**: Reports are stored at `/final_report.md` in the agent's virtual filesystem (backed by `.data/store.db`)
+- **Persistence**: Reports are stored at `/final_report.md` in the agent's virtual filesystem (backed by `.data/store.db`). Each run's report is kept separately, so a follow-up does not overwrite an earlier one
 
 ## Related docs
 

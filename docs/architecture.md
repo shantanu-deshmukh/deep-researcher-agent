@@ -84,13 +84,13 @@ create_deep_agent(
     model=default_model,
     tools=[tavily_search],           # orchestrator also has search (prefer delegation)
     system_prompt=instructions,
-    subagents=[research_sub_agent],  # Tavily-only, isolated context
+    subagents=[research_sub_agent],  # pre-built, Tavily-only, isolated context
     backend=backend,                 # composite virtual filesystem
     checkpointer=checkpointer,       # SQLite thread persistence
 )
 ```
 
-The research sub-agent receives **only** `tavily_search` — no filesystem, planning, or shell tools. This enforces the security boundary documented in [SECURITY.md](../SECURITY.md).
+The research sub-agent receives **only** `tavily_search` — no filesystem, planning, or shell tools. It is pre-built with LangChain's `create_agent` because DeepAgents adds filesystem and todo tools to declarative sub-agents. The built-in `general-purpose` sub-agent is disabled for every registered provider. This enforces the security boundary documented in [SECURITY.md](../SECURITY.md).
 
 ## Persistence
 
@@ -117,10 +117,12 @@ The composite backend (`backends.py`) routes durable paths to the SQLite store a
 
 | Virtual path | Backend | Durability |
 |--------------|---------|------------|
-| `/final_report.md` | `StoreBackend` | Durable (SQLite) |
-| `/research_request.md` | `StoreBackend` | Durable (SQLite) |
+| `/final_report.md` | `StoreBackend` | Durable (SQLite), one per run |
+| `/research_request.md` | `StoreBackend` | Durable (SQLite), one per run |
 | `/reports/*` | `StoreBackend` | Durable (SQLite) |
 | Everything else | `StateBackend` | Ephemeral (in-memory) |
+
+Each run gets its own ID, and the report and request are stored under it. Every question, including a follow-up in the same thread, starts without a report file, and earlier reports stay in `store.db`.
 
 ## Model hot-swap
 
@@ -155,7 +157,7 @@ The Tavily tool (`tools/tavily_search.py`) fetches full page content after searc
 | `MESSAGE` | Agent text response |
 | `NODE` | Graph node executed |
 
-The final report is extracted from agent state files at `/final_report.md`.
+The final report is not parsed from the stream. When a run finishes, the executor loads it from `store.db` by run ID using `read_final_report()` in `backends.py`. If the run wrote no report, the last message is shown instead.
 
 ## Related docs
 

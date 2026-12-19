@@ -4,7 +4,6 @@ from langchain_core.messages import AIMessage, ToolMessage
 
 from deep_researcher.runtime.stream_parser import (
     EventKind,
-    extract_final_report,
     parse_update_chunk,
 )
 
@@ -65,9 +64,3 @@ def test_parse_tool_result() -> None:
     events = parse_update_chunk(chunk)
     result_events = [e for e in events if e.kind == EventKind.TOOL_RESULT]
     assert len(result_events) == 1
-
-
-def test_extract_final_report_from_files() -> None:
-    state = {"files": {"/final_report.md": {"content": "# Report\n\nContent here."}}}
-    report = extract_final_report(state)
-    assert report == "# Report\n\nContent here."

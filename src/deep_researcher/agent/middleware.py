@@ -13,8 +13,11 @@ from deep_researcher.config.models import ModelSpec, build_model_kwargs
 def resolve_chat_model(
     model_spec: ModelSpec,
     compute_value: str | int | None = None,
+    ollama_base_url: str | None = None,
 ) -> BaseChatModel:
     kwargs = build_model_kwargs(model_spec, compute_value)
+    if model_spec.provider == "ollama" and ollama_base_url:
+        kwargs["base_url"] = ollama_base_url
     return cast(BaseChatModel, init_chat_model(model=model_spec.model_string, **kwargs))
 
 

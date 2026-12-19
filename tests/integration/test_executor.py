@@ -1,38 +1,31 @@
 """Integration tests with mocked external services."""
 
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
 from langchain_core.messages import AIMessage
 
+from deep_researcher.agent.backends import RUN_ID_KEY, get_store
 from deep_researcher.config.models import get_model_by_id
 from deep_researcher.runtime.executor import ResearchExecutor
 
 
-@pytest.fixture
-def mock_settings():
-    from deep_researcher.config.settings import Settings
-
-    return Settings(
-        TAVILY_API_KEY="test-tavily",
-        ANTHROPIC_API_KEY="test-anthropic",
-        DEEP_RESEARCHER_DATA_DIR=".data-test",
-    )
-
-
 @patch("deep_researcher.runtime.executor.create_research_agent")
-def test_executor_completes_run(mock_create_agent: MagicMock, mock_settings: object) -> None:
+def test_executor_completes_run(mock_create_agent: MagicMock, tmp_path: Path) -> None:
     from deep_researcher.config.settings import Settings
 
     settings = Settings(
         TAVILY_API_KEY="test-tavily",
         ANTHROPIC_API_KEY="test-anthropic",
-        DEEP_RESEARCHER_DATA_DIR=".data-test",
+        DEEP_RESEARCHER_DATA_DIR=tmp_path,
     )
 
     mock_agent = MagicMock()
 
     def fake_stream(*args, **kwargs):
+        run_id = kwargs["config"]["configurable"][RUN_ID_KEY]
+        report = {"content": "# Test Report\n\nFindings [1]."}
+        get_store(tmp_path).put(("runs", run_id, "final_report"), "/", report)
         yield {
             "agent": {
                 "messages": [
@@ -46,7 +39,6 @@ def test_executor_completes_run(mock_create_agent: MagicMock, mock_settings: obj
 
     mock_state = MagicMock()
     mock_state.values = {
-        "files": {"/final_report.md": {"content": "# Test Report\n\nFindings [1]."}},
         "messages": [AIMessage(content="# Test Report\n\nFindings [1].")],
     }
     mock_agent.stream = fake_stream

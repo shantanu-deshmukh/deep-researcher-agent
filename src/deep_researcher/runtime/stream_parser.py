@@ -103,14 +103,3 @@ def parse_update_chunk(chunk: dict[str, Any]) -> list[StreamEvent]:
             )
 
     return events
-
-
-def extract_final_report(state: dict[str, Any]) -> str | None:
-    files = state.get("files") or {}
-    if isinstance(files, dict):
-        report = files.get("/final_report.md") or files.get("final_report.md")
-        if report:
-            if isinstance(report, dict):
-                return report.get("content") or report.get("text")
-            return str(report)
-    return None

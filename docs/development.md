@@ -82,7 +82,7 @@ Orchestrator and sub-agent prompts live in `src/deep_researcher/prompts/`. Chang
 ## Testing strategy
 
 - **Unit tests** mock all external services (Tavily, LLM providers, HTTP fetches)
-- **Integration tests** mock the agent graph and verify executor lifecycle
+- **Integration tests** verify the executor lifecycle with a mocked agent graph, and report saving with the real graph and a scripted model
 - CI uses placeholder API keys — no real API calls in automated tests
 
 To run a specific test file:
